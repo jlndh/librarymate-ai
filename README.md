@@ -2,9 +2,20 @@
 
 **LibraryMate AI** là ứng dụng Web Full-stack xây dựng bằng **Next.js 15 (App Router, TypeScript)**, **Node.js v24 SQLite (`node:sqlite`)** và **Google Gemini API (`@google/genai`)**, kết hợp trọn bộ kiến trúc AI Production gồm: **LLM Model**, **Workflow Agent (Function Calling)**, **Hybrid RAG (BM25)**, **Guardrails 2 chiều**, **Observability (`ai_traces`)** và **Evals tự động**.
 
-- **Website trực tuyến (AWS EC2 + Caddy HTTPS):** https://librarymate.click
-- **Cổng Bạn đọc:** https://librarymate.click/login
+- **Website trực tuyến (AWS EC2 + Caddy HTTPS):** https://librarymate.click/login
 - **Cổng Quản trị viên (Thủ thư):** https://librarymate.click/admin/login
+
+- ## Tài khoản đăng nhập mẫu
+
+| Vai trò | Họ và tên | Email | Mã thẻ | Mật khẩu | Cổng đăng nhập |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Bạn đọc** | Nguyễn Minh Khôi | `khoi@library.vn` | `DG-202601` | `123456` | `/login` |
+| **Bạn đọc** | Trần Khánh Vy | `vy@library.vn` | `DG-202688` | `123456` | `/login` |
+| **Quản trị viên** | Lê Thu Hà | `admin@library.vn` | `LIB-ADMIN` | `admin123` | `/admin/login` |
+
+*(Bạn đọc cũng có thể tự đăng ký tài khoản mới trực tiếp tại `/login`.)*
+
+---
 
 ---
 
@@ -49,17 +60,7 @@
 
 ---
 
-## Tài khoản đăng nhập mẫu
 
-| Vai trò | Họ và tên | Email | Mã thẻ | Mật khẩu | Cổng đăng nhập |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Bạn đọc** | Nguyễn Minh Khôi | `khoi@library.vn` | `DG-202601` | `123456` | `/login` |
-| **Bạn đọc** | Trần Khánh Vy | `vy@library.vn` | `DG-202688` | `123456` | `/login` |
-| **Quản trị viên** | Lê Thu Hà | `admin@library.vn` | `LIB-ADMIN` | `admin123` | `/admin/login` |
-
-*(Bạn đọc cũng có thể tự đăng ký tài khoản mới trực tiếp tại `/login`.)*
-
----
 
 ## Cấu trúc thư mục chính
 
@@ -118,8 +119,4 @@ Báo cáo chi tiết sẽ được xuất ra màn hình và lưu tại `data/ai-
 
 
 
-### 4. Triển khai Production bằng Docker (AWS EC2)
-```bash
-docker compose up -d --build
-```
-Container chạy Next.js standalone trên cổng `8080`, gắn volume bền vững cho `./data` và `./public/covers`, sẵn sàng kết nối **Caddy Reverse Proxy** để cấp HTTPS tự động.
+
