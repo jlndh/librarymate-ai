@@ -1,0 +1,16 @@
+services:
+  librarymate:
+    build: .
+    container_name: librarymate-ai
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+    env_file:
+      - .env.local
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - HOSTNAME=0.0.0.0
+    volumes:
+      - ./data:/app/data
+      - ./public/covers:/app/public/covers

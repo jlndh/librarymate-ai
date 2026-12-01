@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --brand-primary: #477C78;
+    --brand-hover: #3A6663;
+    --brand-dark: #2F5955;
+    --brand-soft: #EEF5F4;
+    --brand-border: #BDD5D2;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #333333;
+    font-family: var(--font-sans-vi), "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  }
+}
+
+.font-library-serif {
+  font-family: var(--font-serif-vi), Cambria, "Times New Roman", Times, serif;
+}
+
+/* Realistic physical book cover spine crease effect */
+.book-cover-3d {
+  position: relative;
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, 0.22),
+    inset 4px 0 6px rgba(255, 255, 255, 0.25),
+    inset -1px 0 2px rgba(0, 0, 0, 0.2);
+}
+
+.book-cover-3d::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+.animate-route-dash {
+  stroke-dasharray: 8 6;
+  animation: dashFlow 1s linear infinite;
+}

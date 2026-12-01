@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+.env
+.env.local
+.env.*.local
+*.tar.gz
+*.pem
+*.mp4
+*.log
