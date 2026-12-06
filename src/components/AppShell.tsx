@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLibrary } from "./LibraryProvider";
+import { BrandLogo } from "./BrandLogo";
 import {
   BookOpen,
   Bot,
@@ -142,17 +143,8 @@ export function ReaderShell({ children }: { children: React.ReactNode }) {
       <header className="w-full py-3.5 bg-[#F5F2E8] border-b border-[#E2DEC9] sticky top-0 z-40">
         <div className="w-full px-5 sm:px-8 lg:px-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-6">
-            <Link
-              href="/"
-              className="flex items-baseline gap-1 select-none relative"
-            >
-              <span className="font-sans font-extrabold tracking-tight text-xl text-[#477C78] relative">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#333333] absolute -top-1 left-3.5" />
-                LIBRARY
-              </span>
-              <span className="font-library-serif tracking-[0.14em] text-[22px] text-[#333333] font-normal">
-                MATE
-              </span>
+            <Link href="/" className="flex items-center select-none">
+              <BrandLogo size="md" />
             </Link>
 
             <nav className="hidden md:flex items-center gap-5 text-[14px] text-[#333333]">
@@ -453,7 +445,7 @@ export function ReaderShell({ children }: { children: React.ReactNode }) {
       <footer className="py-5 text-xs text-[#555555] bg-[#FAF9F5] border-t border-[#E6E3D8]">
         <div className="w-full px-5 sm:px-8 lg:px-10 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <strong className="text-[#333333]">LibraryMate Open Library</strong>{" "}
+            <strong className="text-[#333333]">LibraryMate AI</strong>{" "}
             — Thư viện Mở Đa Lĩnh Vực & Trợ lý AI.
           </div>
           <div className="flex items-center gap-4">
@@ -510,17 +502,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       <header className="w-full py-3.5 bg-[#F5F2E8] border-b border-[#E2DEC9] sticky top-0 z-40">
         <div className="w-full px-5 sm:px-8 lg:px-10 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-4">
-            <Link
-              href="/admin"
-              className="flex items-baseline gap-1 select-none relative"
-            >
-              <span className="font-sans font-extrabold tracking-tight text-xl text-[#477C78] relative">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#333333] absolute -top-1 left-3.5" />
-                LIBRARY
-              </span>
-              <span className="font-library-serif tracking-[0.14em] text-[22px] text-[#333333] font-normal">
-                MATE
-              </span>
+            <Link href="/admin" className="flex items-center select-none">
+              <BrandLogo size="md" />
             </Link>
 
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] bg-[#EEF5F4] border border-[#BDD5D2] text-xs font-bold text-[#2F5955]">

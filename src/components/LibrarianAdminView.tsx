@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Book,
   BorrowRecord,
@@ -22,6 +22,7 @@ import {
   PackageCheck,
   Pencil,
   QrCode,
+  RefreshCw,
   RotateCcw,
   Search,
   Sparkles,
@@ -187,15 +188,83 @@ export default function LibrarianAdminView({
     }
   };
 
-  const loadAdminData = useCallback(async () => {
-    const res = await fetch("/api/admin");
-    const json = await res.json();
-    setData(json);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string>("");
+  const prevPendingIdsRef = useRef<Set<string> | null>(null);
+  const onNotifyRef = useRef(onNotify);
+  const onDataMutatedRef = useRef(onDataMutated);
+
+  useEffect(() => {
+    onNotifyRef.current = onNotify;
+    onDataMutatedRef.current = onDataMutated;
+  }, [onNotify, onDataMutated]);
+
+  const loadAdminData = useCallback(async (silent = false) => {
+    if (!silent) {
+      setIsRefreshing(true);
+    }
+    try {
+      const res = await fetch("/api/admin", { cache: "no-store" });
+      if (!res.ok) return;
+      const json: AdminData = await res.json();
+
+      const pendingList = (json.pendingReservations || []).filter(
+        (r) => r.status === "PENDING_PICKUP"
+      );
+      const currentPendingIds = new Set(pendingList.map((r) => r.id));
+
+      if (prevPendingIdsRef.current !== null) {
+        const newItems = pendingList.filter(
+          (r) => !prevPendingIdsRef.current!.has(r.id)
+        );
+        if (newItems.length > 0) {
+          onNotifyRef.current(
+            `Có ${newItems.length} phiếu giữ sách QR mới (${newItems[0].reservation_code})!`,
+            "success"
+          );
+          void onDataMutatedRef.current();
+        }
+      }
+
+      prevPendingIdsRef.current = currentPendingIds;
+      setData(json);
+      setLastSyncedAt(new Date().toLocaleTimeString("vi-VN"));
+    } catch {
+      // Ignore transient polling errors
+    } finally {
+      setIsRefreshing(false);
+    }
   }, []);
 
   useEffect(() => {
-    loadAdminData();
+    void loadAdminData();
   }, [loadAdminData]);
+
+  useEffect(() => {
+    if (!autoRefresh) return;
+
+    const timer = window.setInterval(() => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        void loadAdminData(true);
+      }
+    }, 5000);
+
+    const handleVisibilityOrFocus = () => {
+      if (typeof document === "undefined" || !document.hidden) {
+        void loadAdminData(true);
+      }
+    };
+
+    window.addEventListener("focus", handleVisibilityOrFocus);
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+    };
+  }, [autoRefresh, loadAdminData]);
 
   const runWorldBookSearch = async (queryOverride?: string) => {
     const q = (queryOverride ?? worldQuery).trim();
@@ -499,6 +568,40 @@ export default function LibrarianAdminView({
           <p className="text-xs text-[#666] mt-0.5">
             Quản lý danh mục sách (Thêm / Sửa / Xóa), đồng bộ Kho Sách Thế Giới & vận hành quầy mượn trả QR
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setAutoRefresh((v) => !v)}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[4px] border font-medium transition cursor-pointer ${
+                autoRefresh
+                  ? "bg-emerald-50 border-emerald-300 text-emerald-800"
+                  : "bg-[#F3F2EE] border-[#D6D2C4] text-[#555]"
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  autoRefresh ? "bg-emerald-500 animate-pulse" : "bg-[#999]"
+                }`}
+              />
+              {autoRefresh
+                ? "Tự động làm mới (5s): Đang bật"
+                : "Tự động làm mới (5s): Đang tắt"}
+            </button>
+            {lastSyncedAt && (
+              <span className="text-[#666]">Cập nhật: {lastSyncedAt}</span>
+            )}
+            <button
+              type="button"
+              onClick={() => void loadAdminData(false)}
+              disabled={isRefreshing}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] border border-[#C6C0AA] bg-white hover:bg-[#F8F7F3] text-[#333] font-medium cursor-pointer disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`w-3 h-3 ${isRefreshing ? "animate-spin" : ""}`}
+              />
+              Làm mới
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 bg-[#F3F2EE] p-1 rounded-[5px] border border-[#E2DFD5]">

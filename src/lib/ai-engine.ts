@@ -42,20 +42,19 @@ const GEMINI_MODELS = [
   "gemini-3.8-flash",
 ];
 
-export function resolveGeminiApiKey(customApiKey?: string): string {
-  if (customApiKey && customApiKey.trim()) {
-    return customApiKey.trim();
+function readEnvVarFromFiles(varName: string): string {
+  const envVal = process.env[varName];
+  if (envVal && envVal.trim()) {
+    return envVal.trim();
   }
-  if (process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()) {
-    return process.env.GEMINI_API_KEY.trim();
-  }
+  const regex = new RegExp(`^\\s*${varName}\\s*=\\s*([^\\r\\n#]+)`, "m");
   // Dynamically check .env.local or .env.example so hot edits work without restarting dev server
   for (const fname of [".env.local", ".env", ".env.example"]) {
     try {
       const p = path.join(process.cwd(), fname);
       if (fs.existsSync(p)) {
         const content = fs.readFileSync(p, "utf8");
-        const m = content.match(/^\s*GEMINI_API_KEY\s*=\s*([^\r\n#]+)/m);
+        const m = content.match(regex);
         if (m && m[1].trim()) {
           return m[1].trim().replace(/^["']|["']$/g, "");
         }
@@ -67,32 +66,63 @@ export function resolveGeminiApiKey(customApiKey?: string): string {
   return "";
 }
 
+export function resolveGeminiApiKeys(customApiKey?: string): string[] {
+  const candidates = [
+    customApiKey?.trim() || "",
+    readEnvVarFromFiles("GEMINI_API_KEY"),
+    readEnvVarFromFiles("GEMINI_API_KEY_FALLBACK"),
+  ].filter(Boolean);
+
+  return Array.from(new Set(candidates));
+}
+
+export function resolveGeminiApiKey(customApiKey?: string): string {
+  return resolveGeminiApiKeys(customApiKey)[0] || "";
+}
+
+function createGeminiClient(apiKey: string): GoogleGenAI {
+  return new GoogleGenAI({ apiKey });
+}
+
+function isRetryableGeminiError(err: unknown): boolean {
+  const msg = String(err).toUpperCase();
+  return (
+    msg.includes("429") ||
+    msg.includes("RESOURCE_EXHAUSTED") ||
+    msg.includes("QUOTA") ||
+    msg.includes("503") ||
+    msg.includes("404") ||
+    msg.includes("403") ||
+    msg.includes("401") ||
+    msg.includes("UNAVAILABLE") ||
+    msg.includes("NOT_FOUND") ||
+    msg.includes("API_KEY_INVALID") ||
+    msg.includes("PERMISSION_DENIED") ||
+    msg.includes("EXPIRED")
+  );
+}
+
 async function generateWithModelFallback(
-  ai: GoogleGenAI,
-  requestParams: Omit<Parameters<typeof ai.models.generateContent>[0], "model">
+  apiKeys: string[],
+  requestParams: Omit<Parameters<GoogleGenAI["models"]["generateContent"]>[0], "model">
 ) {
   let lastErr: unknown;
-  for (const modelName of GEMINI_MODELS) {
-    try {
-      const res = await ai.models.generateContent({
-        ...requestParams,
-        model: modelName,
-      });
-      return { res, modelUsed: modelName };
-    } catch (err) {
-      lastErr = err;
-      const msg = String(err);
-      // Retry next model on 503 high demand, 429 rate limit, or 404 model availability
-      if (
-        msg.includes("503") ||
-        msg.includes("429") ||
-        msg.includes("404") ||
-        msg.includes("UNAVAILABLE") ||
-        msg.includes("NOT_FOUND")
-      ) {
-        continue;
+  for (const apiKey of apiKeys) {
+    const ai = createGeminiClient(apiKey);
+    for (const modelName of GEMINI_MODELS) {
+      try {
+        const res = await ai.models.generateContent({
+          ...requestParams,
+          model: modelName,
+        });
+        return { res, modelUsed: modelName };
+      } catch (err) {
+        lastErr = err;
+        if (isRetryableGeminiError(err)) {
+          continue;
+        }
+        throw err;
       }
-      throw err;
     }
   }
   throw lastErr;
@@ -234,16 +264,16 @@ export async function runLibraryMateChat(params: {
   const ragChunks = retrieveRagChunks(params.message, 3);
   const ragSources = ragChunks.map((c) => `${c.id}: ${c.source}`);
 
-  const apiKey = resolveGeminiApiKey(params.customApiKey);
+  const apiKeys = resolveGeminiApiKeys(params.customApiKey);
   const user = getUserById(params.userId);
   const contextBook = params.contextBookId
     ? getBookById(params.contextBookId)
     : null;
 
-  if (apiKey) {
+  if (apiKeys.length > 0) {
     try {
       const gemRes = await runWithGemini({
-        apiKey,
+        apiKeys,
         message: params.message,
         history: params.history || [],
         userId: params.userId,
@@ -319,7 +349,7 @@ export async function runLibraryMateChat(params: {
 }
 
 async function runWithGemini(params: {
-  apiKey: string;
+  apiKeys: string[];
   message: string;
   history: { role: "user" | "assistant"; content: string }[];
   userId: string;
@@ -332,7 +362,6 @@ async function runWithGemini(params: {
   promptTokens: number;
   outputTokens: number;
 }> {
-  const ai = new GoogleGenAI({ apiKey: params.apiKey });
 
   const systemInstruction = `Bạn là LibraryMate AI — Trợ lý Thư viện Mở đa lĩnh vực (Văn học, Trinh thám, Khoa học Viễn tưởng, Thiếu nhi, Tâm lý - Kỹ năng sống, Kinh doanh, Lịch sử - Tiểu sử, Khoa học & Công nghệ).
 Độc giả đang trò chuyện: ${params.userName} (${params.userMajor}).
@@ -343,7 +372,7 @@ ${
 }
 Nguyên tắc:
 1. Khi độc giả hỏi về "sách được mượn nhiều nhất", "top sách thịnh hành", "sách hot nhất", hãy LUÔN gọi tool get_top_borrowed_books và trình bày ĐÚNG thứ tự cùng con số lượt mượn (borrow_count) thực tế.
-2. Với các câu hỏi tìm kiếm sách theo tên/tác giả/thể loại, luôn gọi search_library_books để kiểm tra tồn kho thực tế trước khi khẳng định sách còn hay hết.
+2. Với các câu hỏi tìm kiếm sách theo tên/tác giả/thể loại hoặc hỏi "thư viện có cuốn ... không", BẮT BUỘC luôn gọi tool search_library_books với ĐÚNG tên sách độc giả hỏi (ví dụ: "Trại Súc Vật") để vừa kiểm tra tồn kho thực tế, vừa tự động ghi nhận nhu cầu sách thiếu vào AI Demand Insights cho Thủ thư.
 3. Khi độc giả yêu cầu đặt giữ sách ("giữ giúp mình cuốn...", "đặt giữ cuốn này"), hãy tìm ID sách rồi gọi reserve_book_for_reader ngay để sinh mã QR.
 4. Nếu sách hết bản mượn (circulating_available = 0), thông báo ngày dự kiến trả (nearest_due_date), đề xuất Đặt chờ (Waitlist) hoặc gợi ý cuốn sách cùng thể loại đang còn sẵn.
 5. Trả lời tự nhiên, ấm áp bằng tiếng Việt có Markdown rõ ràng, nêu rõ số lượt mượn và vị trí kệ sách.
@@ -376,8 +405,10 @@ ${
   let outputTokens = 0;
 
   for (let step = 0; step < 4; step++) {
-    const { res: response, modelUsed } = await generateWithModelFallback(ai, {
-      contents: contents as never,
+    const { res: response, modelUsed } = await generateWithModelFallback(
+      params.apiKeys,
+      {
+        contents: contents as never,
       config: {
         systemInstruction,
         tools: [{ functionDeclarations: toolDeclarations }],
@@ -783,11 +814,10 @@ export async function analyzeSyllabusContent(params: {
   recommendations: SyllabusRecommendation[];
 }> {
   const rawText = params.text.trim();
-  const apiKey = resolveGeminiApiKey(params.customApiKey);
+  const apiKeys = resolveGeminiApiKeys(params.customApiKey);
 
-  if (apiKey) {
+  if (apiKeys.length > 0) {
     try {
-      const ai = new GoogleGenAI({ apiKey });
       const allBooks = searchBooks({});
       const catalogBrief = allBooks.map((b) => ({
         id: b.id,
@@ -798,7 +828,7 @@ export async function analyzeSyllabusContent(params: {
         shelf: b.primary_shelf_label,
       }));
 
-      const { res: resp, modelUsed } = await generateWithModelFallback(ai, {
+      const { res: resp, modelUsed } = await generateWithModelFallback(apiKeys, {
         contents: `Phân tích danh sách đọc sách / đề cương sau và đối chiếu với danh mục sách đang có tại thư viện.
 Nội dung đầu vào:
 """
@@ -982,8 +1012,8 @@ export async function translateBookSummaryToVietnamese(params: {
     return { summary: raw, translated: false };
   }
 
-  const apiKey = resolveGeminiApiKey(params.customApiKey);
-  if (!apiKey) {
+  const apiKeys = resolveGeminiApiKeys(params.customApiKey);
+  if (apiKeys.length === 0) {
     return {
       summary:
         raw ||
@@ -995,7 +1025,6 @@ export async function translateBookSummaryToVietnamese(params: {
   }
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
     const isPlaceholderOrEmpty =
       !raw ||
       raw.length < 25 ||
@@ -1011,7 +1040,7 @@ export async function translateBookSummaryToVietnamese(params: {
 ${raw}
 """`;
 
-    const { res, modelUsed } = await generateWithModelFallback(ai, {
+    const { res, modelUsed } = await generateWithModelFallback(apiKeys, {
       contents: prompt,
       config: { temperature: 0.25 },
     });

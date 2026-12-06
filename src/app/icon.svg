@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="lm-bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4D8883"/>
+      <stop offset="100%" stop-color="#2B5450"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#lm-bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="13.25" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!-- Open book pages -->
+  <path d="M14 23.5C14 21.8 15.3 20.5 17 20.5H27.5C29.9 20.5 31.8 22.1 32 24.4C32.2 22.1 34.1 20.5 36.5 20.5H47C48.7 20.5 50 21.8 50 23.5V43.5C50 45.1 48.7 46.3 47.1 46.2C42.8 45.9 36.2 46.2 32 48.5C27.8 46.2 21.2 45.9 16.9 46.2C15.3 46.3 14 45.1 14 43.5V23.5Z" fill="#FAF8F2"/>
+  <!-- Center spine -->
+  <path d="M32 24.2V48.2" stroke="#477C78" stroke-width="2" stroke-linecap="round"/>
+  <!-- Page lines -->
+  <path d="M19 27.5H27.5M19 32.5H27.5M19 37.5H25.5" stroke="#477C78" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <path d="M36.5 27.5H45M36.5 32.5H45M38.5 37.5H45" stroke="#477C78" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <!-- AI Sparkle -->
+  <path d="M46.5 9.5L48.2 14.3L53 16L48.2 17.7L46.5 22.5L44.8 17.7L40 16L44.8 14.3L46.5 9.5Z" fill="#FCD34D"/>
+  <circle cx="38" cy="11.5" r="1.7" fill="#FDE68A"/>
+</svg>

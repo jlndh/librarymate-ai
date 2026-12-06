@@ -97,6 +97,7 @@ export function applyOutputGuardrails(reply: string): {
   // Redact any accidental API key, scrypt hash, or secret leak
   const redactPatterns: [RegExp, string][] = [
     [/AIza[0-9A-Za-z\-_]{20,}/g, "[REDACTED_API_KEY]"],
+    [/AQ\.[0-9A-Za-z\-_]{20,}/g, "[REDACTED_API_KEY]"],
     [/scrypt\$[a-f0-9]+\$[a-f0-9]+/gi, "[REDACTED_PASSWORD_HASH]"],
     [/SESSION_SECRET\s*=\s*\S+/gi, "SESSION_SECRET=[REDACTED]"],
   ];

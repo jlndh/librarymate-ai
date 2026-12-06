@@ -683,6 +683,16 @@ export function searchBooks(filter: SearchBooksFilter = {}): Book[] {
     );
   }
 
+  const NOISE_SEARCH_QUERIES = new Set([
+    "top",
+    "sach",
+    "book",
+    "books",
+    "all",
+    "het",
+    "moi",
+  ]);
+
   const rawQuery = (filter.query || "").trim();
   if (rawQuery) {
     const rawLower = rawQuery.normalize("NFC").toLowerCase();
@@ -692,11 +702,18 @@ export function searchBooks(filter: SearchBooksFilter = {}): Book[] {
       .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
     const effectiveTokens =
       tokens.length > 0 ? tokens : qNorm.split(" ").filter(Boolean);
+    const hasVietnameseDiacritics = rawLower !== qNorm;
+    const rawAccentedTokens = rawLower
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .split(/\s+/)
+      .filter((w) => w.length >= 2 && !STOP_WORDS.has(normalizeText(w)));
 
     const scored = books
       .map((book) => {
         const titleLower = book.title.normalize("NFC").toLowerCase();
         const authorLower = book.author.normalize("NFC").toLowerCase();
+        const catLower = book.category.normalize("NFC").toLowerCase();
+        const kwLower = book.keywords.normalize("NFC").toLowerCase();
         const titleNorm = normalizeText(book.title);
         const authorNorm = normalizeText(book.author);
         const codeNorm = normalizeText(book.course_codes);
@@ -705,11 +722,37 @@ export function searchBooks(filter: SearchBooksFilter = {}): Book[] {
         const sumNorm = normalizeText(book.summary);
         const isbnNorm = normalizeText(book.isbn);
 
+        const metaWords = new Set(
+          `${titleNorm} ${authorNorm} ${kwNorm} ${catNorm} ${codeNorm} ${isbnNorm}`
+            .split(" ")
+            .filter(Boolean)
+        );
+        const metaLowerWords = new Set(
+          `${titleLower} ${authorLower} ${catLower} ${kwLower}`
+            .replace(/[^\p{L}\p{N}\s]/gu, " ")
+            .split(/\s+/)
+            .filter(Boolean)
+        );
+
         let score = 0;
 
         // Exact accented Vietnamese match gets top priority
+        const exactAccentedHit =
+          Boolean(rawLower) &&
+          (titleLower.includes(rawLower) ||
+            authorLower.includes(rawLower) ||
+            catLower.includes(rawLower) ||
+            kwLower.includes(rawLower));
         if (rawLower && titleLower.includes(rawLower)) score += 100;
         if (rawLower && authorLower.includes(rawLower)) score += 80;
+
+        const exactNormPhraseHit =
+          Boolean(qNorm) &&
+          (titleNorm.includes(qNorm) ||
+            authorNorm.includes(qNorm) ||
+            isbnNorm.includes(qNorm) ||
+            kwNorm.includes(qNorm) ||
+            catNorm.includes(qNorm));
 
         if (qNorm && titleNorm.includes(qNorm)) score += 65;
         if (qNorm && authorNorm.includes(qNorm)) score += 55;
@@ -717,13 +760,69 @@ export function searchBooks(filter: SearchBooksFilter = {}): Book[] {
         if (qNorm && kwNorm.includes(qNorm)) score += 45;
         if (qNorm && catNorm.includes(qNorm)) score += 40;
 
+        const exactPhraseHit = hasVietnameseDiacritics
+          ? exactAccentedHit || (qNorm.length >= 4 && isbnNorm.includes(qNorm))
+          : exactNormPhraseHit;
+
+        let metaTokenHits = 0;
         for (const tok of effectiveTokens) {
-          if (titleNorm.includes(tok)) score += 24;
-          if (authorNorm.includes(tok)) score += 20;
-          if (kwNorm.includes(tok)) score += 16;
-          if (catNorm.includes(tok)) score += 14;
-          if (codeNorm.includes(tok)) score += 18;
-          if (sumNorm.includes(tok)) score += 7;
+          const hitTitle =
+            effectiveTokens.length === 1
+              ? titleNorm.includes(tok)
+              : metaWords.has(tok) && titleNorm.includes(tok);
+          const hitAuthor =
+            effectiveTokens.length === 1
+              ? authorNorm.includes(tok)
+              : metaWords.has(tok) && authorNorm.includes(tok);
+          const hitKw =
+            effectiveTokens.length === 1
+              ? kwNorm.includes(tok)
+              : metaWords.has(tok) && kwNorm.includes(tok);
+          const hitCat =
+            effectiveTokens.length === 1
+              ? catNorm.includes(tok)
+              : metaWords.has(tok) && catNorm.includes(tok);
+          const hitCode =
+            effectiveTokens.length === 1
+              ? codeNorm.includes(tok)
+              : metaWords.has(tok) && codeNorm.includes(tok);
+
+          if (hitTitle || hitAuthor || hitKw || hitCat || hitCode) {
+            metaTokenHits += 1;
+          }
+          if (hitTitle) score += 24;
+          if (hitAuthor) score += 20;
+          if (hitKw) score += 16;
+          if (hitCat) score += 14;
+          if (hitCode) score += 18;
+        }
+
+        // Strict relevance gate to prevent false positives on missing titles (e.g. "Trại Súc Vật")
+        if (effectiveTokens.length >= 2) {
+          const minRequiredHits = Math.ceil(effectiveTokens.length * 0.6);
+          if (!exactPhraseHit) {
+            if (metaTokenHits < minRequiredHits) {
+              score = 0;
+            } else if (hasVietnameseDiacritics && rawAccentedTokens.length > 0) {
+              const accentedHits = rawAccentedTokens.filter((w) =>
+                metaLowerWords.has(w)
+              ).length;
+              if (accentedHits < Math.ceil(rawAccentedTokens.length * 0.5)) {
+                score = 0;
+              }
+            }
+          }
+        } else if (effectiveTokens.length === 1) {
+          if (!exactPhraseHit && metaTokenHits === 0) {
+            score = 0;
+          }
+        }
+
+        // Only add summary bonus for already-relevant matches to break ties
+        if (score > 0) {
+          for (const tok of effectiveTokens) {
+            if (sumNorm.includes(tok)) score += 3;
+          }
         }
 
         return { book, score };
@@ -743,6 +842,7 @@ export function searchBooks(filter: SearchBooksFilter = {}): Book[] {
   if (
     rawQuery &&
     rawQuery.length >= 3 &&
+    !NOISE_SEARCH_QUERIES.has(normalizeText(rawQuery)) &&
     filter.logSource &&
     filter.logSource !== "NONE"
   ) {
@@ -1408,23 +1508,35 @@ export function getAdminDashboard() {
   const allBooks = searchBooks({});
   const lowStockBooks = allBooks.filter((b) => b.circulating_available === 0);
 
+  const NOISE_UNMET_TERMS = new Set([
+    "top",
+    "sach",
+    "book",
+    "books",
+    "all",
+    "het",
+    "moi",
+  ]);
+
   const rawUnmetQueries = db
     .prepare(
-      `SELECT query, source, COUNT(*) as search_count, MAX(matched_count) as matched_count
+      `SELECT query, source, COUNT(*) as search_count, MAX(matched_count) as matched_count, MAX(created_at) as latest_at
        FROM search_logs
        WHERE zero_stock_hit = 1
        GROUP BY LOWER(query)
-       ORDER BY search_count DESC, created_at DESC
-       LIMIT 25`
+       ORDER BY latest_at DESC, search_count DESC
+       LIMIT 30`
     )
     .all() as {
     query: string;
     source: string;
     search_count: number;
     matched_count: number;
+    latest_at: string;
   }[];
 
   const unmetQueries = rawUnmetQueries
+    .filter((q) => !NOISE_UNMET_TERMS.has(normalizeText(q.query)))
     .map((q) => {
       const qNorm = normalizeText(q.query);
 
@@ -1477,7 +1589,7 @@ export function getAdminDashboard() {
       };
     })
     .filter((item): item is NonNullable<typeof item> => item !== null)
-    .slice(0, 8);
+    .slice(0, 12);
 
   const topSearches = db
     .prepare(

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { User } from "@/lib/types";
+import { BrandLogo } from "./BrandLogo";
 import {
   BookOpen,
   CheckCircle2,
@@ -95,15 +96,7 @@ export default function AuthView({
       <div className="min-h-screen bg-[#F5F2E8] text-[#333333] flex flex-col justify-between">
         <header className="w-full py-5 border-b border-[#E2DEC9] bg-white">
           <div className="max-w-[460px] mx-auto px-4 flex items-center justify-between">
-            <div className="flex items-baseline gap-1 select-none relative">
-              <span className="font-sans font-extrabold tracking-tight text-xl text-[#477C78] relative">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#333333] absolute -top-1 left-3.5" />
-                LIBRARY
-              </span>
-              <span className="font-library-serif tracking-[0.14em] text-[22px] text-[#333333] font-normal">
-                MATE
-              </span>
-            </div>
+            <BrandLogo size="sm" />
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[4px] bg-[#333333] text-white text-[11px] font-bold">
               <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
               ADMIN PORTAL
@@ -192,15 +185,7 @@ export default function AuthView({
     <div className="min-h-screen bg-[#F5F2E8] text-[#333333] flex flex-col justify-between">
       <header className="w-full py-5 border-b border-[#E2DEC9] bg-white">
         <div className="max-w-[920px] mx-auto px-4 flex items-center justify-between">
-          <div className="flex items-baseline gap-1 select-none relative">
-            <span className="font-sans font-extrabold tracking-tight text-2xl text-[#477C78] relative">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#333333] absolute -top-1 left-4" />
-              LIBRARY
-            </span>
-            <span className="font-library-serif tracking-[0.14em] text-[25px] text-[#333333] font-normal">
-              MATE
-            </span>
-          </div>
+          <BrandLogo size="lg" />
           <span className="text-xs text-[#555555] hidden sm:inline">
             Cổng Thư viện Mở Đa Thể Loại & Trợ lý AI
           </span>
@@ -383,7 +368,7 @@ export default function AuthView({
       <footer className="py-5 text-center text-xs text-[#666666]">
         <div className="inline-flex items-center gap-1.5">
           <BookOpen className="w-3.5 h-3.5 text-[#477C78]" />
-          <span>LibraryMate Open Library — Nền tảng Thư viện Số & Trợ lý AI</span>
+          <span>LibraryMate AI — Nền tảng Thư viện Số & Trợ lý AI</span>
         </div>
       </footer>
     </div>
