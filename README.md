@@ -2,7 +2,7 @@
 
 **LibraryMate AI** là ứng dụng Web Full-stack xây dựng bằng **Next.js 15 (App Router, TypeScript)**, **Node.js v24 SQLite (`node:sqlite`)** và **Google Gemini API (`@google/genai`)**, kết hợp trọn bộ kiến trúc AI Production gồm: **LLM Model**, **Workflow Agent (Function Calling)**, **Hybrid RAG (BM25)**, **Guardrails 2 chiều**, **Observability (`ai_traces`)** và **Evals tự động**.
 
-- **Website trực tuyến (AWS EC2 + Caddy HTTPS):** https://librarymate.click/login
+- **Website trực tuyến:** https://librarymate.click/login
 - **Cổng Quản trị viên (Thủ thư):** https://librarymate.click/admin/login
 
 - ## Tài khoản đăng nhập mẫu
