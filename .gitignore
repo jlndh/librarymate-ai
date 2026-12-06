@@ -1,12 +1,17 @@
 node_modules
 .next
 out
+*.tsbuildinfo
 data/*.db-journal
 data/*.db-wal
 data/*.db-shm
 .env
 .env.local
 .env.*.local
+Dockerfile
+docker-compose.yml
+.dockerignore
+*.docx
 *.tar.gz
 *.pem
 *.mp4
